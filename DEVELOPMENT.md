@@ -40,7 +40,7 @@ Code). `@vscode/vsce` ставить глобально не нужно - `npx` 
 git clone https://github.com/IlyaFeoktistov/rech-vscode.git
 cd rech-vscode
 npx --yes @vscode/vsce package
-code --install-extension rech-0.1.0.vsix
+code --install-extension rech-0.1.11.vsix
 ```
 
 (`code` - CLI VS Code; если команда не найдена, добавьте её в `PATH` через

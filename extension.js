@@ -140,6 +140,7 @@ function activate(context) {
     vscode.languages.registerDefinitionProvider('rech', { provideDefinition: provideRechDefinition }),
     vscode.languages.registerImplementationProvider('rech', { provideImplementation: provideRechImplementation }),
     vscode.languages.registerReferenceProvider('rech', { provideReferences: provideRechReferences }),
+    vscode.languages.registerRenameProvider('rech', { prepareRename: prepareRechRename, provideRenameEdits: provideRechRenameEdits }),
     vscode.languages.registerDocumentHighlightProvider('rech', { provideDocumentHighlights: provideRechDocumentHighlights }),
     vscode.languages.registerCodeActionsProvider('rech', { provideCodeActions: provideRechCodeActions }, {
       providedCodeActionKinds: [vscode.CodeActionKind.QuickFix],
@@ -846,6 +847,55 @@ async function provideRechReferences(document, position) {
         new vscode.Range(range.start.line, range.start.character, range.end.line, range.end.character)
       )
   );
+}
+
+// prepareRechRename/provideRechRenameEdits - "textDocument/prepareRename" и
+// "textDocument/rename" (internal/lsp/rename.go): переменная, функция,
+// константа, тип - со словоформами ("паролем" -> "ключом") и
+// пересогласованием модификаторов у типа, по всем файлам проекта, которые
+// используют объявление. Ошибка сервера (нельзя переименовать, новое имя
+// не подходит) - текст исключения, VS Code показывает его сам.
+async function prepareRechRename(document, position) {
+  lspClient.syncDocument(document);
+  const resp = await lspClient.request('textDocument/prepareRename', {
+    textDocument: { uri: document.uri.toString() },
+    position: { line: position.line, character: position.character },
+  });
+  if (resp && resp.error) {
+    throw new Error(resp.error.message);
+  }
+  if (!resp || !resp.result) {
+    throw new Error('Здесь нечего переименовать');
+  }
+  const { range, placeholder } = resp.result;
+  return {
+    range: new vscode.Range(range.start.line, range.start.character, range.end.line, range.end.character),
+    placeholder,
+  };
+}
+
+async function provideRechRenameEdits(document, position, newName) {
+  lspClient.syncDocument(document);
+  const resp = await lspClient.request('textDocument/rename', {
+    textDocument: { uri: document.uri.toString() },
+    position: { line: position.line, character: position.character },
+    newName,
+  });
+  if (resp && resp.error) {
+    throw new Error(resp.error.message);
+  }
+  const workspaceEdit = new vscode.WorkspaceEdit();
+  const changes = (resp && resp.result && resp.result.changes) || {};
+  for (const [uri, edits] of Object.entries(changes)) {
+    for (const e of edits) {
+      workspaceEdit.replace(
+        vscode.Uri.parse(uri),
+        new vscode.Range(e.range.start.line, e.range.start.character, e.range.end.line, e.range.end.character),
+        e.newText
+      );
+    }
+  }
+  return workspaceEdit;
 }
 
 // provideRechDocumentHighlights - "textDocument/documentHighlight" (internal/
