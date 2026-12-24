@@ -6,11 +6,14 @@ name: Build
 # (softprops/action-gh-release с явным tag_name делает upsert - если
 # релиз с этим тегом уже есть, обновляет его файлы, а не создаёт новый) -
 # так кнопка "скачать" на сайте всегда ведёт на актуальную сборку, без
-# ручных версий/тегов.
+# ручных версий/тегов. На тег vX.Y.Z - версионный выпуск: тег обязан
+# совпадать с "version" в package.json, .vsix уходит в ЧЕРНОВИК релиза
+# с этим тегом (публикация - вручную, как у компилятора).
 
 on:
   push:
     branches: [main]
+    tags: ["v*.*.*"]
   pull_request:
     branches: [main]
 
@@ -23,7 +26,7 @@ jobs:
 
   publish:
     needs: build
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -36,4 +39,27 @@ jobs:
           tag_name: latest
           name: Последняя сборка (main)
           body: Автоматическая сборка расширения из ветки main - не привязана к версии.
+          files: "*.vsix"
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Тег совпадает с версией package.json
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "тег $GITHUB_REF_NAME, а в package.json $version"
+            exit 1
+          fi
+      - run: npx --yes @vscode/vsce package --allow-missing-repository
+      - name: Черновик релиза
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          name: Rech для VS Code ${{ github.ref_name }}
           files: "*.vsix"

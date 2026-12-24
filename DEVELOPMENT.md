@@ -40,7 +40,7 @@ Code). `@vscode/vsce` ставить глобально не нужно - `npx` 
 git clone https://github.com/IlyaFeoktistov/rech-vscode.git
 cd rech-vscode
 npx --yes @vscode/vsce package
-code --install-extension rech-0.1.12.vsix
+code --install-extension rech-*.vsix
 ```
 
 (`code` - CLI VS Code; если команда не найдена, добавьте её в `PATH` через
@@ -149,3 +149,14 @@ Sublime Text, TextMate, IntelliJ (через bridge) и GitHub Linguist - фай
   Остальные пробелы - см.
   [docs/ROADMAP.md](https://github.com/IlyaFeoktistov/Rech/blob/master/docs/ROADMAP.md),
   раздел "Инструментарий вокруг языка".
+
+## Выпуск
+
+Сборку делает CI (`.github/workflows/build.yml`): каждый PR проверяет, что
+`.vsix` собирается, каждый пуш в `main` обновляет релиз `latest`. Версия:
+
+1. Поднять `version` в `package.json`, закоммитить в `main`.
+2. `git tag vX.Y.Z && git push origin vX.Y.Z` - тег обязан совпадать с
+   версией в `package.json`, иначе сборка остановится.
+3. CI кладёт `rech-X.Y.Z.vsix` в черновик релиза `vX.Y.Z` - опубликовать
+   его вручную на GitHub.
