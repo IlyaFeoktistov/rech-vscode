@@ -33,6 +33,7 @@
     { "include": "#prepositions" },
     { "include": "#builtin-types" },
     { "include": "#lambda-capture-list" },
+    { "include": "#safe-navigation" },
     { "include": "#operators" },
     { "include": "#method-call" },
     { "include": "#static-member-access" },
@@ -294,6 +295,32 @@
         {
           "name": "variable.other.capture.rech",
           "match": "[A-Za-zА-Яа-яЁё_][A-Za-zА-Яа-яЁё0-9_]*"
+        }
+      ]
+    },
+    "safe-navigation": {
+      "comment": "'x?.имя' - безопасный доступ (docs/SPEC.md, nullable-типы): '?.' - оператор, имя справа - как у method-call/field-access ('.имя'). ДО '#operators' - иначе '?' забрал бы одиночный nullable-оператор, а '.имя' осталось бы без '?'.",
+      "patterns": [
+        {
+          "match": "(\\?\\.)([A-Za-zА-Яа-яЁё_][A-Za-zА-Яа-яЁё0-9_]*)(?=\\s*\\()",
+          "captures": {
+            "1": { "name": "keyword.operator.safe-navigation.rech" },
+            "2": { "name": "entity.name.function.rech" }
+          }
+        },
+        {
+          "match": "(\\?\\.)([A-ZА-ЯЁ][A-ZА-ЯЁ0-9_]*)\\b",
+          "captures": {
+            "1": { "name": "keyword.operator.safe-navigation.rech" },
+            "2": { "name": "variable.other.constant.rech" }
+          }
+        },
+        {
+          "match": "(\\?\\.)([A-Za-zА-Яа-яЁё_][A-Za-zА-Яа-яЁё0-9_]*)",
+          "captures": {
+            "1": { "name": "keyword.operator.safe-navigation.rech" },
+            "2": { "name": "variable.other.member.rech" }
+          }
         }
       ]
     },
